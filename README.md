@@ -13,7 +13,7 @@ A Redis-compatible server built from scratch in Java, using NIO and the RESP2 pr
 
 ## Roadmap
 
-- [ ] Maven project and NIO echo server
+- [x] Maven project and NIO echo server
 - [ ] RESP parser (incremental, handles partial reads)
 - [ ] Command registry: PING, ECHO, SET, GET, DEL
 - [ ] Expiry: EXPIRE, TTL (lazy and active)
