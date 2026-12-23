@@ -2,7 +2,6 @@ package dev.lalith.miniredis;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.nio.ByteBuffer;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.ServerSocketChannel;
@@ -46,33 +45,30 @@ public final class EchoServer {
         }
     }
 
-    private static void accept(ServerSocketChannel server, Selector selector) throws IOException {
+         private static void accept(ServerSocketChannel server, Selector selector) throws IOException {
         SocketChannel client = server.accept();
         if (client == null) return;
 
         client.configureBlocking(false);
-        // The ByteBuffer is attached to this connection's key, so each client has its own buffer.
-        client.register(selector, SelectionKey.OP_READ, ByteBuffer.allocate(1024));
+        // Each client now carries a Connection (socket + input buffer + output buffer).
+        client.register(selector, SelectionKey.OP_READ, new Connection(client));
         System.out.println("Client connected: " + client.getRemoteAddress());
     }
 
-    private static void read(SelectionKey key) throws IOException {
-        SocketChannel client = (SocketChannel) key.channel();
-        ByteBuffer buf = (ByteBuffer) key.attachment();
+      private static void read(SelectionKey key) throws IOException {
+        Connection conn = (Connection) key.attachment();
 
-        buf.clear();
-        int n = client.read(buf);
-        if (n == -1) { // -1 means the client closed the connection
+        int n = conn.readFromSocket();
+        if (n == -1) { // the client closed the connection
             close(key);
             return;
         }
 
         System.out.println("[" + Thread.currentThread().getName() + "] read " + n + " bytes");
 
-        buf.flip();
-        client.write(buf); // naive: may write only part of the buffer (Day 2 fixes this)
+        conn.echoInputToOutput();
+        conn.flush();
     }
-
     private static void close(SelectionKey key) {
         key.cancel();
         try {
